@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="8" skipped="0" tests="32" time="17.773" timestamp="2026-12-13T21:18:08.171111-05:00" hostname="vm"><testcase classname="tests.test_integracion_aceptacion" name="test_ci01_flujo_tickets_comentarios_notificaciones" time="0.686"><failure message="AssertionError: El cliente debe ser notificado del comentario del técnico&#10;assert False&#10; +  where False = any(&lt;generator object test_ci01_flujo_tickets_comentarios_notificaciones.&lt;locals&gt;.&lt;genexpr&gt; at 0x7f9bfa917030&gt;)">client = &lt;FlaskClient &lt;Flask 'app'&gt;&gt;
+actores = {'admin': {'id': 1, 'rol': 'admin', 'token': '01e9949c4998f9a75470952e82835280'}, 'tec1': {'id': 2, 'rol': 'tecnico', ...c5b58b816e149f25455866e48386a'}, 'cli1': {'id': 4, 'rol': 'cliente', 'token': 'ffecc7018b49504d6359ee3d6a0b9625'}, ...}
+ticket = 1
+
+    def test_ci01_flujo_tickets_comentarios_notificaciones(client, actores, ticket):
+        """Integra tickets + asignación + estados + comentarios + notificaciones."""
+        _ciclo_completo(client, actores, ticket)
+        detalle = client.get(f"/tickets/{ticket}", headers=h(actores["cli1"]["token"])).get_json()
+        assert detalle["ticket"]["estado"] == "cerrado" and len(detalle["comentarios"]) == 1
+        notifs = client.get("/notificaciones", headers=h(actores["cli1"]["token"])).get_json()
+        mensajes = [n["mensaje"] for n in notifs]
+&gt;       assert any("comentario" in m for m in mensajes), "El cliente debe ser notificado del comentario del técnico"
+E       AssertionError: El cliente debe ser notificado del comentario del técnico
+E       assert False
+E        +  where False = any(&lt;generator object test_ci01_flujo_tickets_comentarios_notificaciones.&lt;locals&gt;.&lt;genexpr&gt; at 0x7f9bfa917030&gt;)
+
+tests/test_integracion_aceptacion.py:22: AssertionError</failure></testcase><testcase classname="tests.test_integracion_aceptacion" name="test_ci02_tickets_y_reportes" time="0.649" /><testcase classname="tests.test_integracion_aceptacion" name="test_ci03_ticket_cerrado_no_se_reabre" time="0.649"><failure message="assert 200 == 409&#10; +  where 200 = &lt;WrapperTestResponse streamed [200 OK]&gt;.status_code">client = &lt;FlaskClient &lt;Flask 'app'&gt;&gt;
+actores = {'admin': {'id': 1, 'rol': 'admin', 'token': '61c7dfa1fd2a119c86fab960cd4746fe'}, 'tec1': {'id': 2, 'rol': 'tecnico', ...c76a018e58f4a4b93b5b847a271e2'}, 'cli1': {'id': 4, 'rol': 'cliente', 'token': '0029bf96861cf5a46f1640a184f4b538'}, ...}
+ticket = 1
+
+    def test_ci03_ticket_cerrado_no_se_reabre(client, actores, ticket):
+        _ciclo_completo(client, actores, ticket)
+        r = client.patch(f"/tickets/{ticket}/estado", headers=h(actores["tec1"]["token"]), json={"estado": "en_progreso"})
+&gt;       assert r.status_code == 409
+E       assert 200 == 409
+E        +  where 200 = &lt;WrapperTestResponse streamed [200 OK]&gt;.status_code
+
+tests/test_integracion_aceptacion.py:37: AssertionError</failure></testcase><testcase classname="tests.test_integracion_aceptacion" name="test_ca01_cliente_reporta_y_sigue_su_solicitud" time="0.643" /><testcase classname="tests.test_integracion_aceptacion" name="test_ca02_tecnico_solo_ve_sus_asignaciones" time="0.644" /><testcase classname="tests.test_integracion_aceptacion" name="test_ca03_cliente_es_notificado_de_cada_cambio" time="0.639" /><testcase classname="tests.test_integracion_aceptacion" name="test_ca04_admin_consulta_rendimiento" time="0.643" /><testcase classname="tests.test_unitarias" name="test_cp01_registro_valido" time="0.132" /><testcase classname="tests.test_unitarias" name="test_cp02_registro_email_invalido" time="0.069" /><testcase classname="tests.test_unitarias" name="test_cp03_registro_email_duplicado" time="0.191"><failure message="sqlite3.IntegrityError: UNIQUE constraint failed: usuarios.email">client = &lt;FlaskClient &lt;Flask 'app'&gt;&gt;
+
+    def test_cp03_registro_email_duplicado(client):
+        registrar(client, "Ana", "ana@cliente.co")
+&gt;       assert registrar(client, "Ana 2", "ANA@cliente.co").status_code == 409
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_unitarias.py:17: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/conftest.py:22: in registrar
+    return client.post("/auth/register", json={"nombre": nombre, "email": email, "password": password, "rol": rol})
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/site-packages/werkzeug/test.py:1171: in post
+    return self.open(*args, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/site-packages/flask/testing.py:235: in open
+    response = super().open(
+/usr/local/lib/python3.13/site-packages/werkzeug/test.py:1120: in open
+    response_parts = self.run_wsgi_app(request.environ, buffered=buffered)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/site-packages/werkzeug/test.py:992: in run_wsgi_app
+    rv = run_wsgi_app(self.application, environ, buffered=buffered)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/site-packages/werkzeug/test.py:1268: in run_wsgi_app
+    app_rv = app(environ, start_response)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/site-packages/flask/app.py:1536: in __call__
+    return self.wsgi_app(environ, start_response)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/site-packages/flask/app.py:1514: in wsgi_app
+    response = self.handle_exception(e)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/site-packages/flask/app.py:1511: in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/site-packages/flask/app.py:919: in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/site-packages/flask/app.py:917: in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/site-packages/flask/app.py:902: in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app/__init__.py:96: in register
+    return crear_usuario(d, d.get("rol", "cliente"))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+d = {'email': 'ANA@cliente.co', 'nombre': 'Ana 2', 'password': 'Clave1234', 'rol': 'cliente'}
+rol = 'cliente'
+
+    def crear_usuario(d, rol):
+        nombre, email, pwd = d.get("nombre", "").strip(), d.get("email", "").strip().lower(), d.get("password", "")
+        if not nombre or not email or not pwd:
+            return jsonify(error="Campos obligatorios: nombre, email, password"), 400
+        if "@" not in email or "." not in email.split("@")[-1]:
+            return jsonify(error="Email inválido"), 400
+        if len(pwd) &lt; 8:
+            return jsonify(error="La contraseña debe tener al menos 8 caracteres"), 400
+        if rol not in ("cliente", "tecnico", "admin"):
+            return jsonify(error="Rol inválido"), 400
+&gt;       cur = db().execute("INSERT INTO usuarios(nombre,email,password,rol) VALUES(?,?,?,?)",
+                           (nombre, email, generate_password_hash(pwd), rol))
+E       sqlite3.IntegrityError: UNIQUE constraint failed: usuarios.email
+
+app/__init__.py:87: IntegrityError</failure></testcase><testcase classname="tests.test_unitarias" name="test_cp04_password_corta" time="0.069" /><testcase classname="tests.test_unitarias" name="test_cp05_login_valido_y_password_errada" time="0.261" /><testcase classname="tests.test_unitarias" name="test_cp06_crear_ticket_valido" time="0.649" /><testcase classname="tests.test_unitarias" name="test_cp07_crear_ticket_sin_titulo" time="0.651" /><testcase classname="tests.test_unitarias" name="test_cp08_crear_ticket_sin_autenticacion" time="0.068" /><testcase classname="tests.test_unitarias" name="test_cp09_prioridad_invalida" time="0.642" /><testcase classname="tests.test_unitarias" name="test_cp10_admin_asigna_tecnico" time="0.632" /><testcase classname="tests.test_unitarias" name="test_cp11_cliente_no_puede_asignar" time="0.652" /><testcase classname="tests.test_unitarias" name="test_cp12_asignar_a_usuario_que_no_es_tecnico" time="0.661" /><testcase classname="tests.test_unitarias" name="test_cp13_cliente_no_ve_ticket_ajeno" time="0.682"><failure message="assert 200 == 403&#10; +  where 200 = &lt;WrapperTestResponse streamed [200 OK]&gt;.status_code">client = &lt;FlaskClient &lt;Flask 'app'&gt;&gt;
+actores = {'admin': {'id': 1, 'rol': 'admin', 'token': '5606ea5188483de34a2e11dca676b4a6'}, 'tec1': {'id': 2, 'rol': 'tecnico', ...b43a836dc13b48b62c430bc4f7974'}, 'cli1': {'id': 4, 'rol': 'cliente', 'token': '368e2004721f24945807c9e8b4930d39'}, ...}
+ticket = 1
+
+    def test_cp13_cliente_no_ve_ticket_ajeno(client, actores, ticket):
+        r = client.get(f"/tickets/{ticket}", headers=h(actores["cli2"]["token"]))
+&gt;       assert r.status_code == 403
+E       assert 200 == 403
+E        +  where 200 = &lt;WrapperTestResponse streamed [200 OK]&gt;.status_code
+
+tests/test_unitarias.py:75: AssertionError</failure></testcase><testcase classname="tests.test_unitarias" name="test_cp14_listado_solo_tickets_propios" time="0.684" /><testcase classname="tests.test_unitarias" name="test_cp15_comentario_vacio" time="0.652" /><testcase classname="tests.test_unitarias" name="test_cp16_estado_invalido" time="0.644" /><testcase classname="tests.test_unitarias" name="test_cp17_transicion_no_permitida" time="0.637"><failure message="assert 200 == 409&#10; +  where 200 = &lt;WrapperTestResponse streamed [200 OK]&gt;.status_code">client = &lt;FlaskClient &lt;Flask 'app'&gt;&gt;
+actores = {'admin': {'id': 1, 'rol': 'admin', 'token': 'ff74e0fd90b2d705d07a1e3c0b8cac1e'}, 'tec1': {'id': 2, 'rol': 'tecnico', ...22e084545500247c161f8f6a5e14b'}, 'cli1': {'id': 4, 'rol': 'cliente', 'token': 'b701b4c3f1274279841502ef067facb5'}, ...}
+ticket = 1
+
+    def test_cp17_transicion_no_permitida(client, actores, ticket):
+        """Un ticket asignado no puede pasar directo a resuelto."""
+        client.put(f"/tickets/{ticket}/asignar", headers=h(actores["admin"]["token"]),
+                   json={"tecnico_id": actores["tec1"]["id"]})
+        r = client.patch(f"/tickets/{ticket}/estado", headers=h(actores["tec1"]["token"]), json={"estado": "resuelto"})
+&gt;       assert r.status_code == 409
+E       assert 200 == 409
+E        +  where 200 = &lt;WrapperTestResponse streamed [200 OK]&gt;.status_code
+
+tests/test_unitarias.py:101: AssertionError</failure></testcase><testcase classname="tests.test_unitarias" name="test_cp18_tecnico_no_asignado_no_cambia_estado" time="0.645" /><testcase classname="tests.test_unitarias" name="test_cp19_metricas_sin_tickets_cerrados" time="0.667"><failure message="ZeroDivisionError: division by zero">client = &lt;FlaskClient &lt;Flask 'app'&gt;&gt;
+actores = {'admin': {'id': 1, 'rol': 'admin', 'token': 'add9713a612ff9c78fe35d17488237fb'}, 'tec1': {'id': 2, 'rol': 'tecnico', ...0d17cdf7ef9f6c043e242040ad17c'}, 'cli1': {'id': 4, 'rol': 'cliente', 'token': '8f79b9888cc4b67ecaae7d0c3a4e75d3'}, ...}
+ticket = 1
+
+    def test_cp19_metricas_sin_tickets_cerrados(client, actores, ticket):
+&gt;       r = client.get("/reportes/metricas", headers=h(actores["admin"]["token"]))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_unitarias.py:113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.13/site-packages/werkzeug/test.py:1166: in get
+    return self.open(*args, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/site-packages/flask/testing.py:235: in open
+    response = super().open(
+/usr/local/lib/python3.13/site-packages/werkzeug/test.py:1120: in open
+    response_parts = self.run_wsgi_app(request.environ, buffered=buffered)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/site-packages/werkzeug/test.py:992: in run_wsgi_app
+    rv = run_wsgi_app(self.application, environ, buffered=buffered)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/site-packages/werkzeug/test.py:1268: in run_wsgi_app
+    app_rv = app(environ, start_response)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/site-packages/flask/app.py:1536: in __call__
+    return self.wsgi_app(environ, start_response)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/site-packages/flask/app.py:1514: in wsgi_app
+    response = self.handle_exception(e)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/site-packages/flask/app.py:1511: in wsgi_app
+    response = self.full_dispatch_request()
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/site-packages/flask/app.py:919: in full_dispatch_request
+    rv = self.handle_user_exception(e)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/site-packages/flask/app.py:917: in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/local/lib/python3.13/site-packages/flask/app.py:902: in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    @app.get("/reportes/metricas")
+    def metricas():
+        u = usuario_actual()
+        if not u:
+            return jsonify(error="No autenticado"), 401
+        if u["rol"] != "admin":
+            return jsonify(error="Solo el administrador ve los reportes"), 403
+        rows = db().execute("SELECT * FROM tickets").fetchall()
+        por_estado = {e: sum(1 for r in rows if r["estado"] == e) for e in ESTADOS}
+        cerrados = [r for r in rows if r["cerrado"]]
+        horas = [(datetime.fromisoformat(r["cerrado"]) - datetime.fromisoformat(r["creado"])).total_seconds() / 3600
+                 for r in cerrados]
+&gt;       promedio = round(sum(horas) / len(horas), 2)
+                         ^^^^^^^^^^^^^^^^^^^^^^^
+E       ZeroDivisionError: division by zero
+
+app/__init__.py:252: ZeroDivisionError</failure></testcase><testcase classname="tests.test_unitarias" name="test_cp20_metricas_solo_admin" time="0.684" /><testcase classname="tests.test_unitarias" name="test_cp21_registro_publico_como_admin" time="0.139"><failure message="assert 201 == 403&#10; +  where 201 = &lt;WrapperTestResponse streamed [201 CREATED]&gt;.status_code">client = &lt;FlaskClient &lt;Flask 'app'&gt;&gt;
+
+    def test_cp21_registro_publico_como_admin(client):
+        r = registrar(client, "Intruso", "intruso@correo.co", rol="admin")
+&gt;       assert r.status_code == 403
+E       assert 201 == 403
+E        +  where 201 = &lt;WrapperTestResponse streamed [201 CREATED]&gt;.status_code
+
+tests/test_unitarias.py:124: AssertionError</failure></testcase><testcase classname="tests.test_unitarias" name="test_cp22_admin_crea_tecnico_y_este_inicia_sesion" time="0.762" /><testcase classname="tests.test_unitarias" name="test_cp23_tecnico_notificado_al_ser_asignado" time="0.702" /><testcase classname="tests.test_unitarias" name="test_cp24_cliente_comenta_y_tecnico_es_notificado" time="0.733"><failure message="assert False&#10; +  where False = any(&lt;generator object test_cp24_cliente_comenta_y_tecnico_es_notificado.&lt;locals&gt;.&lt;genexpr&gt; at 0x7f9bfabdc860&gt;)">client = &lt;FlaskClient &lt;Flask 'app'&gt;&gt;
+actores = {'admin': {'id': 1, 'rol': 'admin', 'token': '299133dd23561c1d7a9181a15d69a8a8'}, 'tec1': {'id': 2, 'rol': 'tecnico', ...08119e89746b76735d51424f30836'}, 'cli1': {'id': 4, 'rol': 'cliente', 'token': '7379df2160ac8488542271a791d8c6f2'}, ...}
+ticket = 1
+
+    def test_cp24_cliente_comenta_y_tecnico_es_notificado(client, actores, ticket):
+        client.put(f"/tickets/{ticket}/asignar", headers=h(actores["admin"]["token"]), json={"tecnico_id": actores["tec1"]["id"]})
+        client.post(f"/tickets/{ticket}/comentarios", headers=h(actores["cli1"]["token"]), json={"texto": "Adjunto foto del inversor"})
+        notifs = client.get("/notificaciones", headers=h(actores["tec1"]["token"])).get_json()
+&gt;       assert any("comentario" in n["mensaje"] for n in notifs)
+E       assert False
+E        +  where False = any(&lt;generator object test_cp24_cliente_comenta_y_tecnico_es_notificado.&lt;locals&gt;.&lt;genexpr&gt; at 0x7f9bfabdc860&gt;)
+
+tests/test_unitarias.py:144: AssertionError</failure></testcase><testcase classname="tests.test_unitarias" name="test_cp25_cliente_ajeno_no_puede_comentar" time="0.716" /></testsuite></testsuites>
