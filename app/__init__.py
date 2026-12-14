@@ -84,6 +84,8 @@ def create_app(db_path=":memory:", admin_email="admin@sunenergy.co", admin_passw
             return jsonify(error="La contraseña debe tener al menos 8 caracteres"), 400
         if rol not in ("cliente", "tecnico", "admin"):
             return jsonify(error="Rol inválido"), 400
+        if db().execute("SELECT 1 FROM usuarios WHERE email=?", (email,)).fetchone():
+            return jsonify(error="El email ya está registrado"), 409
         cur = db().execute("INSERT INTO usuarios(nombre,email,password,rol) VALUES(?,?,?,?)",
                            (nombre, email, generate_password_hash(pwd), rol))
         db().commit()
@@ -93,7 +95,9 @@ def create_app(db_path=":memory:", admin_email="admin@sunenergy.co", admin_passw
     def register():
         """Registro público: solo crea clientes."""
         d = request.get_json(silent=True) or {}
-        return crear_usuario(d, d.get("rol", "cliente"))
+        if d.get("rol", "cliente") != "cliente":
+            return jsonify(error="El registro público solo crea clientes"), 403
+        return crear_usuario(d, "cliente")
 
     @app.post("/usuarios")
     def crear_personal():
@@ -162,6 +166,8 @@ def create_app(db_path=":memory:", admin_email="admin@sunenergy.co", admin_passw
         t = obtener(tid)
         if not t:
             return jsonify(error="Ticket no encontrado"), 404
+        if not puede_ver(u, t):
+            return jsonify(error="Sin permiso sobre este ticket"), 403
         com = db().execute("SELECT * FROM comentarios WHERE ticket_id=? ORDER BY id", (tid,)).fetchall()
         return jsonify(ticket=dict(t), comentarios=[dict(c) for c in com])
 
@@ -204,6 +210,8 @@ def create_app(db_path=":memory:", admin_email="admin@sunenergy.co", admin_passw
             permitido = u["rol"] == "tecnico" and t["tecnico_id"] == u["id"]
         if not permitido:
             return jsonify(error="Sin permiso para cambiar el estado"), 403
+        if nuevo not in TRANSICIONES[t["estado"]]:
+            return jsonify(error=f"Transición no permitida: {t['estado']} -> {nuevo}"), 409
         cerrado = ahora() if nuevo == "cerrado" else None
         db().execute("UPDATE tickets SET estado=?, cerrado=COALESCE(?,cerrado) WHERE id=?", (nuevo, cerrado, tid))
         notificar(t["cliente_id"], tid, f"Su ticket #{tid} cambió a {nuevo}")
@@ -225,6 +233,9 @@ def create_app(db_path=":memory:", admin_email="admin@sunenergy.co", admin_passw
             return jsonify(error="El comentario no puede estar vacío"), 400
         cur = db().execute("INSERT INTO comentarios(ticket_id,autor_id,texto,creado) VALUES(?,?,?,?)",
                            (tid, u["id"], texto, ahora()))
+        destino = t["cliente_id"] if u["id"] != t["cliente_id"] else t["tecnico_id"]
+        if destino:
+            notificar(destino, tid, f"Nuevo comentario en el ticket #{tid}")
         db().commit()
         return jsonify(id=cur.lastrowid), 201
 
@@ -249,7 +260,7 @@ def create_app(db_path=":memory:", admin_email="admin@sunenergy.co", admin_passw
         cerrados = [r for r in rows if r["cerrado"]]
         horas = [(datetime.fromisoformat(r["cerrado"]) - datetime.fromisoformat(r["creado"])).total_seconds() / 3600
                  for r in cerrados]
-        promedio = round(sum(horas) / len(horas), 2)
+        promedio = round(sum(horas) / len(horas), 2) if horas else 0.0
         por_tecnico = {}
         for r in rows:
             if r["tecnico_id"]:
