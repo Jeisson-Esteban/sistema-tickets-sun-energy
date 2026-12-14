@@ -1,0 +1,31 @@
+M01 longitud mínima de contraseña 8 a 6: detectado
+M02 contraseña sin exigir letras y números: detectado
+M03 textos sin límite de longitud: detectado
+M04 identificador acepta booleanos y negativos: detectado
+M05 ingreso acepta cualquier contraseña: detectado
+M06 sin bloqueo por intentos fallidos: detectado
+M07 token guardado en texto plano: detectado
+M08 registro público permite cualquier rol: detectado
+M09 ingreso exitoso no reinicia el conteo de fallos: detectado
+M10 sesión nunca vence: detectado
+M11 técnico puede crear tickets: detectado
+M12 técnico puede asignar tickets: detectado
+M13 asignar no verifica rol técnico: detectado
+M14 se asignan tickets en cualquier estado: detectado
+M15 sin validar transiciones de estado: detectado
+M16 comentario notifica siempre al técnico: detectado
+M17 detalle sin control de permisos: detectado
+M18 cerrar sin ser dueño del ticket: detectado
+M19 técnico ve todos los tickets: detectado
+M20 cualquier técnico cambia el estado: detectado
+M21 no se puede reabrir un ticket resuelto: detectado
+M22 notificación solo por un canal: detectado
+M23 métricas cuentan cerrados mal: detectado
+M24 cualquier usuario crea personal: detectado
+M25 personal con cualquier rol: detectado
+M26 sin cabeceras de seguridad: detectado
+M27 los fallos de ingreso nunca vencen: detectado
+M28 transacción confirma en vez de revertir: detectado
+M29 rutas protegidas sin exigir sesión: detectado
+M30 error interno expone el detalle: detectado
+Puntaje de mutación: 30/30
