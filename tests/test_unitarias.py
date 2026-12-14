@@ -147,3 +147,29 @@ def test_cp24_cliente_comenta_y_tecnico_es_notificado(client, actores, ticket):
 def test_cp25_cliente_ajeno_no_puede_comentar(client, actores, ticket):
     r = client.post(f"/tickets/{ticket}/comentarios", headers=h(actores["cli2"]["token"]), json={"texto": "hola"})
     assert r.status_code == 403
+
+
+# ---- Casos agregados tras la prueba de mutación (mutantes sobrevivientes M01, M03, M08, M09) ----
+def test_cp26_password_en_valor_limite(client):
+    """Valor límite: 7 caracteres se rechaza y 8 se acepta."""
+    assert registrar(client, "Ana", "ana@cliente.co", password="Clave12").status_code == 400
+    assert registrar(client, "Ana", "ana@cliente.co", password="Clave123").status_code == 201
+
+
+def test_cp27_tecnico_no_puede_crear_tickets(client, actores):
+    r = client.post("/tickets", headers=h(actores["tec1"]["token"]), json={"titulo": "a", "descripcion": "b"})
+    assert r.status_code == 403
+
+
+def test_cp28_cliente_ajeno_no_puede_cerrar(client, actores, ticket):
+    client.put(f"/tickets/{ticket}/asignar", headers=h(actores["admin"]["token"]), json={"tecnico_id": actores["tec1"]["id"]})
+    for e in ("en_progreso", "resuelto"):
+        client.patch(f"/tickets/{ticket}/estado", headers=h(actores["tec1"]["token"]), json={"estado": e})
+    r = client.patch(f"/tickets/{ticket}/estado", headers=h(actores["cli2"]["token"]), json={"estado": "cerrado"})
+    assert r.status_code == 403
+
+
+def test_cp29_metricas_por_tecnico_sin_cerrar(client, actores, ticket):
+    client.put(f"/tickets/{ticket}/asignar", headers=h(actores["admin"]["token"]), json={"tecnico_id": actores["tec1"]["id"]})
+    m = client.get("/reportes/metricas", headers=h(actores["admin"]["token"])).get_json()
+    assert m["por_tecnico"][str(actores["tec1"]["id"])] == {"asignados": 1, "cerrados": 0}

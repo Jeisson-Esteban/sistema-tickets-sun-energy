@@ -1,0 +1,11 @@
+M01 longitud mínima de contraseña 8→6: detectado
+M02 login acepta cualquier contraseña: detectado
+M03 técnico puede crear tickets: detectado
+M04 estado inicial 'asignado': detectado
+M05 asignar no verifica rol técnico: detectado
+M06 técnico ve todos los tickets: detectado
+M07 notificación solo por un canal: detectado
+M08 cerrar sin ser dueño del ticket: detectado
+M09 métricas cuentan cerrados mal: detectado
+M10 comentario vacío permitido: detectado
+Puntaje de mutación: 10/10
